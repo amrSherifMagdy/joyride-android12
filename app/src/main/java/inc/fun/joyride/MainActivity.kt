@@ -52,7 +52,11 @@ class MainActivity : ComponentActivity() {
     private val controlsWait = ControlsWait()
     private val main = Handler(Looper.getMainLooper())
     private val reconnectTimeout = Runnable { refresh() }
-    private val back = OnBackInvokedCallback { goBack() }
+    // android.window.OnBackInvokedCallback only exists on API 33+. Building it eagerly would
+    // throw NoClassDefFoundError while the activity is being constructed on Android 12.
+    private val back: OnBackInvokedCallback? by lazy {
+        if (Build.VERSION.SDK_INT >= 33) OnBackInvokedCallback { goBack() } else null
+    }
     private lateinit var container: ScrollView
     private lateinit var pages: FrameLayout
     private val current get() = pages.getChildAt(pages.childCount - 1)
@@ -114,6 +118,18 @@ class MainActivity : ComponentActivity() {
         out.putLong("controlsDeadline", controlsWait.deadline)
     }
 
+    // Below API 33 there is no OnBackInvokedDispatcher, so the system back gesture lands here.
+    // Keep it walking the pages the same way the dispatcher callback does.
+    @Suppress("DEPRECATION")
+    override fun onBackPressed() {
+        if (Build.VERSION.SDK_INT < 33 && ::page.isInitialized &&
+            (page == Page.SIGN_IN || page == Page.ACCESS)) {
+            goBack()
+            return
+        }
+        super.onBackPressed()
+    }
+
     private fun show(next: Page, rebuild: Boolean = false) {
         if (::page.isInitialized && page == next && !rebuild) return
         offerWidget = false
@@ -144,9 +160,12 @@ class MainActivity : ComponentActivity() {
                 .withEndAction { pages.removeView(intro) }.start()
         }
         container.scrollTo(0, 0)
-        onBackInvokedDispatcher.unregisterOnBackInvokedCallback(back)
-        if (next == Page.SIGN_IN || next == Page.ACCESS)
-            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, back)
+        if (Build.VERSION.SDK_INT >= 33) {
+            val dispatcher = onBackInvokedDispatcher
+            back?.let { dispatcher.unregisterOnBackInvokedCallback(it) }
+            if (next == Page.SIGN_IN || next == Page.ACCESS)
+                dispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, back!!)
+        }
         refresh()
     }
 
@@ -376,6 +395,12 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun addTile() {
+        // StatusBarManager.requestAddTileService is API 33+. Below that the user adds the tile
+        // by hand, so show the same manual instructions.
+        if (Build.VERSION.SDK_INT < 33) {
+            Toast.makeText(this, R.string.manual_tile, Toast.LENGTH_LONG).show()
+            return
+        }
         val manager = getSystemService(StatusBarManager::class.java)
         if (manager == null) {
             Toast.makeText(this, R.string.manual_tile, Toast.LENGTH_LONG).show()
