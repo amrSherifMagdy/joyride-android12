@@ -8,11 +8,11 @@ android {
     // Lint analysis needs more heap than this build machine has; it is a check, not a build step.
     lint { checkReleaseBuilds = false; abortOnError = false }
     defaultConfig {
-        applicationId = "inc.fun.joyride"
+        applicationId = "inc.fun.joyride.local"
         minSdk = 31
         targetSdk = 37
         versionCode = 23
-        versionName = "0.1.22"
+        versionName = "0.1.22-local"
         ndk { abiFilters += "arm64-v8a" }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
