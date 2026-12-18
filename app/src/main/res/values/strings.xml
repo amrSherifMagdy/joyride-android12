@@ -44,4 +44,13 @@
     <string name="return_to_finish">Return to Joyride to finish signing in. You can close this tab.</string>
     <string name="login_cancelled">Sign-in didn’t complete. Return to Joyride to try again.</string>
     <string name="pill_timeout">Max session length hit</string>
+    <string name="command_app_name">Joyride Commands</string>
+    <string name="command_title">Type a command</string>
+    <string name="command_note">Runs on this phone. Nothing is sent anywhere.</string>
+    <string name="command_hint">افتح واتساب</string>
+    <string name="command_send">Open app</string>
+    <string name="command_examples">Try: افتح واتساب · open chrome · شغل يوتيوب</string>
+    <string name="command_not_understood">I only open apps. Try «افتح واتساب».</string>
+    <string name="command_opening">Opening %1$s…</string>
+    <string name="command_missing">%1$s isn’t installed on this phone.</string>
 </resources>
